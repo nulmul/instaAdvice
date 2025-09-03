@@ -10,32 +10,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate carousel with AI
   app.post("/api/carousels/generate", async (req, res) => {
     try {
-      const validatedData = insertCarouselSchema.parse(req.body);
+      const { manual, ...carouselData } = req.body;
+      const validatedData = insertCarouselSchema.parse(carouselData);
       
       // Create carousel record
       const carousel = await storage.createCarousel(validatedData);
       
-      // Generate content with OpenAI
-      const generatedContent = await generateCarouselContent({
-        topic: validatedData.topic,
-        keyPoints: validatedData.keyPoints,
-        carouselType: validatedData.carouselType,
-        slideCount: validatedData.slideCount || 5,
-      });
+      let slides;
       
-      // Create slides from generated content
-      const slides = await Promise.all(
-        generatedContent.slides.map(slide => 
-          storage.createSlide({
-            carouselId: carousel.id,
-            slideNumber: slide.slideNumber,
-            title: slide.title,
-            content: slide.content,
-            template: "gradient",
-            colorScheme: "purple",
-          })
-        )
-      );
+      if (manual) {
+        // Create manual slides with basic template content
+        const slidePromises = [];
+        for (let i = 1; i <= (validatedData.slideCount || 5); i++) {
+          const isIntro = i === 1;
+          const isConclusion = i === (validatedData.slideCount || 5);
+          
+          let title, content;
+          
+          if (isIntro) {
+            title = validatedData.topic;
+            content = "Welcome to this carousel! Click to edit this content.";
+          } else if (isConclusion) {
+            title = "Thank You!";
+            content = "Thanks for reading! Follow for more content like this.";
+          } else {
+            const pointIndex = i - 2;
+            const keyPoint = validatedData.keyPoints[pointIndex] || `Point ${i - 1}`;
+            title = keyPoint;
+            content = "Add your detailed explanation here. Click to edit this slide.";
+          }
+          
+          slidePromises.push(
+            storage.createSlide({
+              carouselId: carousel.id,
+              slideNumber: i,
+              title,
+              content,
+              template: "gradient",
+              colorScheme: "purple",
+            })
+          );
+        }
+        slides = await Promise.all(slidePromises);
+      } else {
+        // Generate content with OpenAI
+        const generatedContent = await generateCarouselContent({
+          topic: validatedData.topic,
+          keyPoints: validatedData.keyPoints,
+          carouselType: validatedData.carouselType,
+          slideCount: validatedData.slideCount || 5,
+        });
+        
+        // Create slides from generated content
+        slides = await Promise.all(
+          generatedContent.slides.map(slide => 
+            storage.createSlide({
+              carouselId: carousel.id,
+              slideNumber: slide.slideNumber,
+              title: slide.title,
+              content: slide.content,
+              template: "gradient",
+              colorScheme: "purple",
+            })
+          )
+        );
+      }
       
       res.json({ carousel, slides });
     } catch (error: any) {

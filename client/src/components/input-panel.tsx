@@ -110,6 +110,34 @@ export function InputPanel({ onGenerate, isGenerating }: InputPanelProps) {
           {isGenerating ? 'Generating...' : 'Generate Carousel'}
         </Button>
 
+        {/* Manual Creation Button */}
+        <Button 
+          onClick={() => {
+            if (!formData.topic.trim()) return;
+            const keyPoints = formData.keyPoints.length > 0 
+              ? formData.keyPoints 
+              : formData.topic.split('\n').filter(point => point.trim());
+            
+            // Create manual carousel data
+            const manualCarousel = {
+              topic: formData.topic,
+              keyPoints,
+              carouselType: formData.carouselType,
+              slideCount: formData.slideCount,
+            };
+            
+            // Call onGenerate with manual flag to bypass AI
+            onGenerate({...manualCarousel, manual: true} as any);
+          }}
+          disabled={!formData.topic.trim()}
+          variant="outline"
+          className="w-full"
+          data-testid="button-manual-create"
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          Create Manual Carousel
+        </Button>
+
         {/* Slide Count */}
         <div>
           <Label className="block text-sm font-medium text-foreground mb-2">
