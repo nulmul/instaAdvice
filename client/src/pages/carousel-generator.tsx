@@ -21,10 +21,14 @@ export default function CarouselGenerator() {
     nextSlide,
     previousSlide,
     goToSlide,
+    generateTrendingTopic,
     isGenerating,
     isUpdating,
     isEnhancing,
+    isGeneratingTrending,
     generateError,
+    trendingError,
+    trendingTopicData,
   } = useCarousel();
 
   const { toast } = useToast();
@@ -38,6 +42,25 @@ export default function CarouselGenerator() {
       });
     }
   }, [generateError, toast]);
+
+  useEffect(() => {
+    if (trendingError) {
+      toast({
+        title: "Trending Topic Failed",
+        description: trendingError.message,
+        variant: "destructive"
+      });
+    }
+  }, [trendingError, toast]);
+
+  useEffect(() => {
+    if (trendingTopicData) {
+      toast({
+        title: "Trending Topic Generated!",
+        description: `Generated: ${trendingTopicData.topic}`,
+      });
+    }
+  }, [trendingTopicData, toast]);
 
   const handleGenerate = (data: CarouselForm) => {
     generateCarousel(data);
@@ -111,6 +134,9 @@ export default function CarouselGenerator() {
         <InputPanel 
           onGenerate={handleGenerate}
           isGenerating={isGenerating}
+          onGenerateTrending={generateTrendingTopic}
+          isGeneratingTrending={isGeneratingTrending}
+          trendingData={trendingTopicData}
         />
 
         {/* Center - Canvas Editor */}

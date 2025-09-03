@@ -1,25 +1,53 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Card } from '@/components/ui/card';
-import { Lightbulb, List, Palette, Wand2, Minus, Plus } from 'lucide-react';
+import { Lightbulb, List, Palette, Wand2, Minus, Plus, TrendingUp } from 'lucide-react';
 import { CAROUSEL_TYPES, type CarouselType, type CarouselForm } from '@/lib/types';
 
 interface InputPanelProps {
   onGenerate: (data: CarouselForm) => void;
   isGenerating: boolean;
+  onGenerateTrending?: () => void;
+  isGeneratingTrending?: boolean;
+  onFormUpdate?: (data: CarouselForm) => void;
+  trendingData?: any;
 }
 
-export function InputPanel({ onGenerate, isGenerating }: InputPanelProps) {
+export function InputPanel({ 
+  onGenerate, 
+  isGenerating, 
+  onGenerateTrending, 
+  isGeneratingTrending,
+  onFormUpdate,
+  trendingData 
+}: InputPanelProps) {
   const [formData, setFormData] = useState<CarouselForm>({
     topic: '',
     keyPoints: [],
     carouselType: 'step-guide',
     slideCount: 5,
   });
+
+
+  // Update form when trending data is received
+  useEffect(() => {
+    if (trendingData) {
+      const newData = {
+        topic: trendingData.topic,
+        keyPoints: trendingData.keyPoints,
+        carouselType: trendingData.carouselType as CarouselType,
+        slideCount: trendingData.slideCount,
+      };
+      setFormData(newData);
+      if (onFormUpdate) {
+        onFormUpdate(newData);
+      }
+    }
+  }, [trendingData, onFormUpdate]);
 
   const handleSubmit = () => {
     if (!formData.topic.trim()) return;
@@ -36,12 +64,41 @@ export function InputPanel({ onGenerate, isGenerating }: InputPanelProps) {
 
   const handleKeyPointsChange = (value: string) => {
     const points = value.split('\n').filter(point => point.trim());
-    setFormData(prev => ({ ...prev, keyPoints: points }));
+    const newData = { ...formData, keyPoints: points };
+    setFormData(newData);
+    if (onFormUpdate) {
+      onFormUpdate(newData);
+    }
+  };
+
+  const handleFieldChange = (field: string, value: any) => {
+    const newData = { ...formData, [field]: value };
+    setFormData(newData);
+    if (onFormUpdate) {
+      onFormUpdate(newData);
+    }
   };
 
   return (
     <div className="w-80 bg-card border-r border-border p-6 overflow-y-auto" data-testid="input-panel">
       <div className="space-y-6">
+        {/* Trending Topic Generator */}
+        <div>
+          <Button
+            onClick={onGenerateTrending}
+            disabled={isGeneratingTrending}
+            variant="outline"
+            className="w-full border-2 border-dashed border-primary/30 hover:border-primary bg-gradient-to-r from-primary/5 to-accent/5 hover:from-primary/10 hover:to-accent/10"
+            data-testid="button-trending-topic"
+          >
+            <TrendingUp className="w-4 h-4 mr-2" />
+            {isGeneratingTrending ? 'Finding Trending...' : '✨ Generate Trending Topic'}
+          </Button>
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            AI will fill all fields with a trending topic idea
+          </p>
+        </div>
+
         {/* Topic Input */}
         <div>
           <Label className="flex items-center text-sm font-medium text-foreground mb-2">
@@ -52,7 +109,7 @@ export function InputPanel({ onGenerate, isGenerating }: InputPanelProps) {
             type="text" 
             placeholder="e.g., 5 Morning Productivity Tips"
             value={formData.topic}
-            onChange={(e) => setFormData(prev => ({ ...prev, topic: e.target.value }))}
+            onChange={(e) => handleFieldChange('topic', e.target.value)}
             className="text-sm"
             data-testid="input-topic"
           />
@@ -89,7 +146,7 @@ export function InputPanel({ onGenerate, isGenerating }: InputPanelProps) {
                     ? 'border-primary bg-secondary' 
                     : 'border-border hover:border-primary hover:bg-secondary'
                 }`}
-                onClick={() => setFormData(prev => ({ ...prev, carouselType: key as CarouselType }))}
+                onClick={() => handleFieldChange('carouselType', key as CarouselType)}
                 data-testid={`carousel-type-${key}`}
               >
                 <div className="font-medium text-sm">{type.name}</div>

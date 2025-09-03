@@ -4,6 +4,14 @@ import { apiRequest } from '@/lib/queryClient';
 import type { Carousel, Slide } from '@shared/schema';
 import type { CarouselForm } from '@/lib/types';
 
+interface TrendingTopicSuggestion {
+  topic: string;
+  keyPoints: string[];
+  carouselType: string;
+  slideCount: number;
+  category: string;
+}
+
 interface CarouselResponse {
   carousel: Carousel;
   slides: Slide[];
@@ -90,6 +98,14 @@ export function useCarousel() {
     },
   });
 
+  // Generate trending topic mutation
+  const generateTrendingTopicMutation = useMutation({
+    mutationFn: async (): Promise<TrendingTopicSuggestion> => {
+      const response = await apiRequest('POST', '/api/trending-topic');
+      return response.json();
+    },
+  });
+
   const carousel = carouselQuery.data?.carousel;
   const slides = carouselQuery.data?.slides || [];
   const currentSlideData = slides[currentSlide];
@@ -120,6 +136,7 @@ export function useCarousel() {
     enhanceSlide: enhanceSlideMutation.mutate,
     addSlide: addSlideMutation.mutate,
     deleteSlide: deleteSlideMutation.mutate,
+    generateTrendingTopic: generateTrendingTopicMutation.mutate,
 
     // Navigation
     nextSlide,
@@ -131,9 +148,14 @@ export function useCarousel() {
     isLoading: carouselQuery.isLoading,
     isUpdating: updateSlideMutation.isPending,
     isEnhancing: enhanceSlideMutation.isPending,
+    isGeneratingTrending: generateTrendingTopicMutation.isPending,
 
     // Error states
     generateError: generateCarouselMutation.error,
     error: carouselQuery.error,
+    trendingError: generateTrendingTopicMutation.error,
+
+    // Data
+    trendingTopicData: generateTrendingTopicMutation.data,
   };
 }

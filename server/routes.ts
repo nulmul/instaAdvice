@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertCarouselSchema, insertSlideSchema } from "@shared/schema";
-import { generateCarouselContent, enhanceSlideContent } from "./services/gemini";
+import { generateCarouselContent, enhanceSlideContent, generateTrendingTopic } from "./services/gemini";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -174,6 +174,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Slide deleted" });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Generate trending topic
+  app.post("/api/trending-topic", async (req, res) => {
+    try {
+      const trendingTopic = await generateTrendingTopic();
+      res.json(trendingTopic);
+    } catch (error: any) {
+      console.error("Generate trending topic error:", error);
+      res.status(400).json({ 
+        message: error.message || "Failed to generate trending topic" 
+      });
     }
   });
 
